@@ -1,0 +1,335 @@
+<!--
+# Gif Maker
+# Creator: vbookshelf
+# GitHub: https://github.com/vbookshelf/Gif-Maker
+# License: MIT (You are free to share this app with others.)
+# Version: 1.0
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GIF Maker</title>
+<style>
+:root{--bg:#f2f2f0;--fg:#222;--muted:#777;--line:#bdbdb8;--accent:#333;--panel:#fff;--onaccent:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--fg:#e8e8e6;--muted:#8a8a90;--line:#46464c;--accent:#c8c8c8;--panel:#232327;--onaccent:#17171a;color-scheme:dark}}
+:root[data-theme="dark"]{--panel:#232327;--onaccent:#17171a;--bg:#17171a;--fg:#e8e8e6;--muted:#8a8a90;--line:#46464c;--accent:#c8c8c8;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;overflow:auto}
+#drop{border:2px dashed var(--line);border-radius:6px;padding:48px 56px;color:var(--muted);text-align:center;cursor:pointer;max-width:80vw}
+body.over #drop{border-color:var(--accent);color:var(--accent)}
+#stage{position:relative;display:none;line-height:0;margin:24px 24px 120px}
+#stage video,#stage img{display:block;width:100%;height:auto}
+#stage img{user-select:none;-webkit-user-drag:none}
+.rng{position:relative;height:30px;margin:6px 12px 0;touch-action:none}
+.rng:before{content:"";position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:var(--line)}
+.fill{position:absolute;top:12px;height:4px;background:var(--accent);border-radius:2px}
+.hd{position:absolute;top:5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--accent);cursor:grab;touch-action:none}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(94vw,540px);display:flex;flex-direction:column;gap:6px}
+#msg{font-size:13px;color:var(--muted);text-align:center;min-height:1.4em}
+#prog{height:3px;background:var(--line);border-radius:2px;overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--accent)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.10)}
+@media (max-width:480px){.row{flex-wrap:wrap}#slider{flex-basis:100%}}
+#slider{flex:1;min-width:0;cursor:pointer;-webkit-appearance:none;appearance:none;height:20px;background:transparent;margin:0}
+#slider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+#slider::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+#slider::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--accent);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
+#slider::-moz-range-thumb{box-sizing:border-box;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
+#wl{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);white-space:nowrap}
+#wnum,select,button{font:inherit;font-size:14px;height:36px;box-sizing:border-box;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);transition:border-color .15s,box-shadow .15s,filter .15s,transform .05s}
+#wnum{width:54px;padding:0 8px;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+#wnum::-webkit-inner-spin-button,#wnum::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+select{-webkit-appearance:none;appearance:none;padding:0 30px 0 12px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:10px 6px}
+button{padding:0 18px;font-weight:600;cursor:pointer;white-space:nowrap}
+#go,#save{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+#wnum:hover,select:hover,button:hover{border-color:var(--muted)}
+#go:hover,#save:hover{filter:brightness(1.12);border-color:var(--accent)}
+button:active{transform:translateY(1px)}
+#wnum:focus-visible,select:focus-visible,button:focus-visible,#slider:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+button:disabled{opacity:.5;cursor:default;transform:none;filter:none}
+[hidden]{display:none!important}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<div id="drop" role="button" tabindex="0">Drop a video here, or click to choose one</div>
+<div id="stage">
+  <video id="vid" controls muted playsinline></video>
+  <div class="rng" id="rng"><div class="fill" id="fill"></div><div class="hd" id="hs"></div><div class="hd" id="he"></div></div>
+  <img id="gif" alt="Generated GIF" hidden>
+</div>
+<div id="bar" hidden>
+  <div id="msg"></div>
+  <div id="prog" hidden><i id="pi"></i></div>
+  <div class="row">
+    <input type="range" id="slider" min="64" max="800" value="400" aria-label="Preview size" title="Preview size (doesn’t change the GIF)">
+    <label id="wl" title="Output GIF width; height follows the video’s aspect ratio">GIF <input type="number" id="wnum" min="64" max="1280" step="1" value="1000" aria-label="GIF width in pixels"> px</label>
+    <select id="fps" aria-label="Frames per second"><option value="8">8 fps</option><option value="12" selected>12 fps</option><option value="15">15 fps</option><option value="24">24 fps</option></select>
+    <button id="go">Make GIF</button>
+    <button id="save" hidden>Save</button>
+    <button id="back" hidden>Edit</button>
+  </div>
+</div>
+<input type="file" id="file" accept="video/*">
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+var drop=$("drop"),stage=$("stage"),vid=$("vid"),file=$("file"),bar=$("bar"),slider=$("slider"),go=$("go"),msg=$("msg"),gifEl=$("gif");
+var MAXF=400,url=null,gifUrl=null,lastBlob=null,S=0,E=3,dl=null;
+
+function setMsg(t){msg.textContent=t}
+function progress(p){$("pi").style.width=(p*100)+"%"}
+function setWidth(w){w=Math.max(64,Math.round(w));if(w>+slider.max)slider.max=w;slider.value=w;stage.style.width=w+"px";sync()}
+
+function load(f){
+  if(!f||f.type.indexOf("video/")!==0){
+    var t="That file isn’t a video. Drop a video file instead.";
+    if(stage.style.display==="block")setMsg(t);else drop.textContent=t;
+    return;
+  }
+  if(url)URL.revokeObjectURL(url);
+  url=URL.createObjectURL(f);
+  showEditor();
+  vid.src=url;
+}
+function showEditor(){
+  vid.hidden=false;$("rng").hidden=false;gifEl.hidden=true;
+  go.hidden=false;$("save").hidden=true;$("back").hidden=true;$("fps").hidden=false;$("wl").hidden=false;
+  $("prog").hidden=true;
+}
+vid.addEventListener("loadedmetadata",function(){
+  var d=vid.duration||3,vw=vid.videoWidth||480,vh=vid.videoHeight||270,ratio=vw/vh;
+  S=0;E=Math.min(d,5);
+  slider.max=Math.min(1280,Math.max(64,vw));
+  var w=Math.min(vw,1280,Math.max(120,innerWidth-80),Math.max(120,innerHeight-190)*ratio);
+  drop.style.display="none";stage.style.display="block";bar.hidden=false;
+  $("wnum").value=Math.min(1000,vw);
+  setWidth(w);
+});
+slider.addEventListener("input",function(){setWidth(+slider.value)});
+$("wnum").addEventListener("change",function(){
+  var v=parseInt($("wnum").value,10);
+  v=v?Math.min(1280,Math.max(64,v)):1000;
+  $("wnum").value=v;sync();
+});
+$("fps").addEventListener("change",sync);
+
+['dragenter','dragover'].forEach(function(t){window.addEventListener(t,function(e){e.preventDefault();document.body.classList.add("over")})});
+['dragleave','drop'].forEach(function(t){window.addEventListener(t,function(e){e.preventDefault();document.body.classList.remove("over")})});
+window.addEventListener("drop",function(e){load(e.dataTransfer.files[0])});
+function pick(){file.click()}
+drop.addEventListener("click",pick);
+drop.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}});
+file.addEventListener("change",function(){load(file.files[0]);file.value=""});
+
+function params(){
+  var fps=+$("fps").value||12,w=Math.min(1280,Math.max(64,+$("wnum").value||1000));
+  var h=Math.max(1,Math.round(w*(vid.videoHeight||9)/(vid.videoWidth||16)));
+  return {s:S,e:E,fps:fps,w:w,h:h,n:Math.max(0,Math.floor((E-S)*fps))};
+}
+function sync(){
+  var d=vid.duration;if(!d||!isFinite(d))return;
+  var a=S/d*100,b=E/d*100;
+  $("hs").style.left=a+"%";$("he").style.left=b+"%";
+  $("fill").style.left=a+"%";$("fill").style.width=Math.max(0,b-a)+"%";
+  if(go.disabled||!gifEl.hidden)return;
+  var p=params(),n=Math.min(p.n,MAXF),mb=(n*p.w*p.h*0.25)/1048576;
+  var warn=p.n>MAXF?" · ⚠ Limit is "+MAXF+" frames: only the first "+(MAXF/p.fps).toFixed(1)+" s of your "+(E-S).toFixed(2)+" s selection will be used":"";
+  setMsg(S.toFixed(2)+"–"+E.toFixed(2)+" s · "+n+" frames · "+p.w+"×"+p.h+" · ~"+(mb<0.1?"<0.1":mb.toFixed(1))+" MB"+warn);
+}
+["hs","he"].forEach(function(id){
+  var h=$(id),isS=id==="hs";
+  h.addEventListener("pointerdown",function(ev){h.setPointerCapture(ev.pointerId);h._d=true;vid.pause();ev.preventDefault()});
+  h.addEventListener("pointermove",function(ev){
+    if(!h._d)return;
+    var d=vid.duration;if(!d)return;
+    var r=$("rng").getBoundingClientRect();
+    var t=Math.round(Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width))*d*100)/100;
+    if(isS){S=Math.max(0,Math.min(t,E-0.1))}else{E=Math.min(d,Math.max(t,S+0.1))}
+    sync();
+    vid.currentTime=Math.min(isS?S:E,Math.max(0,d-0.05));
+  });
+  function up(){h._d=false}
+  h.addEventListener("pointerup",up);h.addEventListener("pointercancel",up);
+});
+
+function seek(t){
+  return new Promise(function(res){
+    var done=false;
+    function fin(){if(done)return;done=true;vid.removeEventListener("seeked",fin);res()}
+    vid.addEventListener("seeked",fin);
+    vid.currentTime=t;
+    setTimeout(fin,3000);
+  });
+}
+function tick(){return new Promise(function(r){setTimeout(r,0)})}
+
+/* ---- palette (median cut on 15-bit colours) ---- */
+function buildPalette(frames){
+  var hist=new Uint32Array(32768),i,f,d;
+  for(f=0;f<frames.length;f++){d=frames[f];for(i=0;i<d.length;i+=16){hist[((d[i]>>3)<<10)|((d[i+1]>>3)<<5)|(d[i+2]>>3)]++}}
+  var cols=[];
+  for(i=0;i<32768;i++)if(hist[i])cols.push([i,hist[i]]);
+  var boxes=[cols];
+  function range(b){
+    var mn=[31,31,31],mx=[0,0,0],k,c,v;
+    for(k=0;k<b.length;k++){c=b[k][0];v=[c>>10,(c>>5)&31,c&31];
+      for(var j=0;j<3;j++){if(v[j]<mn[j])mn[j]=v[j];if(v[j]>mx[j])mx[j]=v[j]}}
+    var r=[mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]],ch=r[0]>=r[1]&&r[0]>=r[2]?0:(r[1]>=r[2]?1:2);
+    return {ch:ch,r:r[ch]};
+  }
+  while(boxes.length<256){
+    var bi=-1,best=0;
+    for(i=0;i<boxes.length;i++){
+      if(boxes[i].length<2)continue;
+      var tot=0;for(var q=0;q<boxes[i].length;q++)tot+=boxes[i][q][1];
+      var sc=tot*(range(boxes[i]).r+1);
+      if(sc>best){best=sc;bi=i}
+    }
+    if(bi<0)break;
+    var b=boxes[bi],rg=range(b),sh=[10,5,0][rg.ch];
+    b.sort(function(x,y){return ((x[0]>>sh)&31)-((y[0]>>sh)&31)});
+    var total=0;for(i=0;i<b.length;i++)total+=b[i][1];
+    var acc=0,cut=1;
+    for(i=0;i<b.length-1;i++){acc+=b[i][1];cut=i+1;if(acc>=total/2)break}
+    boxes.splice(bi,1,b.slice(0,cut),b.slice(cut));
+  }
+  var pal=new Uint8Array(768);
+  boxes.forEach(function(b,n){
+    var r=0,g=0,bl=0,t=0;
+    b.forEach(function(c){var k=c[0],w=c[1];r+=(k>>10)*w;g+=((k>>5)&31)*w;bl+=(k&31)*w;t+=w});
+    pal[n*3]=Math.round(r/t*255/31);pal[n*3+1]=Math.round(g/t*255/31);pal[n*3+2]=Math.round(bl/t*255/31);
+  });
+  return pal;
+}
+
+/* ---- GIF writing ---- */
+function lzw(px){
+  var clear=256,eoi=257,size=9,next=258,dict=new Map(),out=[],buf=0,bits=0;
+  function emit(c){
+    buf|=c<<bits;bits+=size;
+    while(bits>=8){out.push(buf&255);buf>>>=8;bits-=8}
+    if(next>(1<<size)-1&&size<12)size++;
+  }
+  emit(clear);
+  var pre=px[0];
+  for(var i=1;i<px.length;i++){
+    var k=px[i],key=(pre<<8)|k,c=dict.get(key);
+    if(c!==undefined){pre=c;continue}
+    emit(pre);
+    if(next<4096){dict.set(key,next++)}
+    else{emit(clear);dict.clear();size=9;next=258}
+    pre=k;
+  }
+  emit(pre);emit(eoi);
+  if(bits>0)out.push(buf&255);
+  return out;
+}
+function encode(frames,w,h,pal,fps){
+  var bytes=[];
+  function w16(v){bytes.push(v&255,(v>>8)&255)}
+  "GIF89a".split("").forEach(function(c){bytes.push(c.charCodeAt(0))});
+  w16(w);w16(h);bytes.push(0xF7,0,0);
+  for(var i=0;i<768;i++)bytes.push(pal[i]);
+  bytes.push(0x21,0xFF,11);
+  "NETSCAPE2.0".split("").forEach(function(c){bytes.push(c.charCodeAt(0))});
+  bytes.push(3,1,0,0,0);
+  var delay=Math.max(2,Math.round(100/fps));
+  var cache=new Int16Array(32768).fill(-1);
+  function near(k){
+    var r=(k>>10)&31,g=(k>>5)&31,b=k&31;
+    r=(r<<3)|(r>>2);g=(g<<3)|(g>>2);b=(b<<3)|(b>>2);
+    var bd=1e9,bi=0;
+    for(var n=0;n<256;n++){
+      var dr=pal[n*3]-r,dg=pal[n*3+1]-g,db=pal[n*3+2]-b,dd=dr*dr*2+dg*dg*4+db*db*3;
+      if(dd<bd){bd=dd;bi=n}
+    }
+    return bi;
+  }
+  var jobs=frames.map(function(d){return function(){
+    var px=new Uint8Array(w*h);
+    for(var i=0,j=0;i<d.length;i+=4,j++){
+      var k=((d[i]>>3)<<10)|((d[i+1]>>3)<<5)|(d[i+2]>>3),c=cache[k];
+      if(c<0){c=near(k);cache[k]=c}
+      px[j]=c;
+    }
+    bytes.push(0x21,0xF9,4,0);w16(delay);bytes.push(0,0);
+    bytes.push(0x2C);w16(0);w16(0);w16(w);w16(h);bytes.push(0,8);
+    var data=lzw(px);
+    for(var p=0;p<data.length;p+=255){
+      var chunk=data.slice(p,p+255);bytes.push(chunk.length);
+      for(var q=0;q<chunk.length;q++)bytes.push(chunk[q]);
+    }
+    bytes.push(0);
+  }});
+  return {jobs:jobs,finish:function(){bytes.push(0x3B);return new Uint8Array(bytes)}};
+}
+
+/* ---- main ---- */
+go.addEventListener("click",async function(){
+  var p=params();
+  if(p.n<1){setMsg("Choose an end time after the start time.");return}
+  var capped=p.n>MAXF;if(capped)p.n=MAXF;
+  go.disabled=true;vid.pause();
+  $("prog").hidden=false;progress(0);
+  try{
+    var cv=document.createElement("canvas");cv.width=p.w;cv.height=p.h;
+    var ctx=cv.getContext("2d",{willReadFrequently:true}),frames=[];
+    for(var i=0;i<p.n;i++){
+      setMsg("Capturing frame "+(i+1)+" of "+p.n+"…");
+      await seek(p.s+i/p.fps);
+      ctx.drawImage(vid,0,0,p.w,p.h);
+      frames.push(ctx.getImageData(0,0,p.w,p.h).data);
+      progress(0.5*(i+1)/p.n);
+    }
+    setMsg("Building colour palette…");await tick();
+    var pal=buildPalette(frames);
+    var enc=encode(frames,p.w,p.h,pal,p.fps),jobs=enc.jobs;
+    for(var j=0;j<jobs.length;j++){
+      setMsg("Encoding frame "+(j+1)+" of "+jobs.length+"…");
+      jobs[j]();progress(0.5+0.5*(j+1)/jobs.length);
+      if(j%3===0)await tick();
+    }
+    var blob=new Blob([enc.finish()],{type:"image/gif"});
+    if(gifUrl)URL.revokeObjectURL(gifUrl);
+    lastBlob=blob;gifUrl=URL.createObjectURL(blob);
+    gifEl.src=gifUrl;
+    vid.hidden=true;$("rng").hidden=true;gifEl.hidden=false;
+    go.hidden=true;$("fps").hidden=true;$("wl").hidden=true;$("save").hidden=false;$("back").hidden=false;
+    $("prog").hidden=true;
+    setMsg(p.w+"×"+p.h+" · "+p.n+" frames · "+(blob.size/1048576).toFixed(2)+" MB"+(capped?" · ⚠ Trimmed to the first "+(p.n/p.fps).toFixed(1)+" s (frame limit)":""));
+  }catch(err){
+    $("prog").hidden=true;
+    setMsg("Something went wrong: "+err.message);
+  }
+  go.disabled=false;
+});
+
+$("back").addEventListener("click",function(){showEditor();sync()});
+
+/* ---- save (uses the viewer's download support when available) ---- */
+(async function(){
+  try{if(window.claude&&window.claude.use)dl=await window.claude.use("downloads")}catch(e){}
+})();
+$("save").addEventListener("click",async function(){
+  if(!lastBlob)return;
+  if(!dl){
+    var a=document.createElement("a");a.href=gifUrl;a.download="converted.gif";document.body.appendChild(a);a.click();a.remove();
+    setMsg("If nothing downloaded, right-click (or long-press) the GIF and choose Save image.");
+    return;
+  }
+  try{await dl.save({filename:"converted.gif",data:lastBlob})}
+  catch(e){
+    if(e&&e.code==="declined")return;
+    setMsg("Couldn’t save directly. Right-click (or long-press) the GIF and choose Save image.");
+  }
+});
+})();
+</script>
+</body>
+</html>
